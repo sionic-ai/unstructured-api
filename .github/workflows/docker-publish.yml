@@ -15,8 +15,14 @@ env:
 
 jobs:
   setup:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'sionic-onprem' }}
     steps:
+    # sionic-onprem runner image lacks tools ubuntu-latest preinstalls; archive.ubuntu.com is slow from the runner, so use the kakao mirror.
+    - name: Install system packages (sionic-onprem)
+      run: |
+        sudo sed -i -E 's#https?://(archive|security)\.ubuntu\.com/ubuntu#http://mirror.kakao.com/ubuntu#g' /etc/apt/sources.list.d/*.sources
+        sudo apt-get update -o Acquire::Retries=3
+        sudo apt-get install -y --no-install-recommends build-essential
     - uses: actions/checkout@v4
     - uses: actions/cache@v4
       id: virtualenv-cache
@@ -35,7 +41,7 @@ jobs:
         source .venv/bin/activate
         make install-ci
   set-short-sha:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'sionic-onprem' }}
     outputs:
       short_sha: ${{ steps.set_short_sha.outputs.short_sha }}
     steps:
@@ -46,12 +52,18 @@ jobs:
     strategy:
       matrix:
         arch: ["arm64", "amd64"]
-    runs-on: ubuntu-latest-m
+    runs-on: ${{ vars.CI_RUNNER || 'sionic-onprem' }}
     needs: [setup, set-short-sha]
     env:
       SHORT_SHA: ${{ needs.set-short-sha.outputs.short_sha }}
       DOCKER_PLATFORM: linux/${{ matrix.arch }}
     steps:
+    # sionic-onprem runner image lacks tools ubuntu-latest preinstalls; archive.ubuntu.com is slow from the runner, so use the kakao mirror.
+    - name: Install system packages (sionic-onprem)
+      run: |
+        sudo sed -i -E 's#https?://(archive|security)\.ubuntu\.com/ubuntu#http://mirror.kakao.com/ubuntu#g' /etc/apt/sources.list.d/*.sources
+        sudo apt-get update -o Acquire::Retries=3
+        sudo apt-get install -y --no-install-recommends build-essential
     - name: Set up Docker Buildx
       uses: docker/setup-buildx-action@v3
       with:
@@ -101,7 +113,7 @@ jobs:
         # write to the build repository to cache for the publish-images job
         docker push $DOCKER_BUILD_REPOSITORY:${{ matrix.arch }}-$SHORT_SHA
   publish-images:
-    runs-on: ubuntu-latest-m
+    runs-on: ${{ vars.CI_RUNNER || 'sionic-onprem' }}
     needs: [setup, set-short-sha, build-images]
     env:
       SHORT_SHA: ${{ needs.set-short-sha.outputs.short_sha }}
