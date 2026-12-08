@@ -12,15 +12,21 @@ env:
 
 jobs:
   setup:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'sionic-onprem' }}
     steps:
+    # sionic-onprem runner image lacks tools ubuntu-latest preinstalls; archive.ubuntu.com is slow from the runner, so use the kakao mirror.
+    - name: Install system packages (sionic-onprem)
+      run: |
+        sudo sed -i -E 's#https?://(archive|security)\.ubuntu\.com/ubuntu#http://mirror.kakao.com/ubuntu#g' /etc/apt/sources.list.d/*.sources
+        sudo apt-get update -o Acquire::Retries=3
+        sudo apt-get install -y --no-install-recommends build-essential
     - uses: actions/checkout@v4
     - uses: actions/cache@v4
       id: virtualenv-cache
       with:
         path: |
           .venv
-        key: ci-venv-${{ env.PIPELINE_FAMILY }}-${{ hashFiles('requirements/base.txt') }}
+        key: ci-venv-${{ runner.environment }}-${{ env.PIPELINE_FAMILY }}-${{ hashFiles('requirements/base.txt') }}
     - name: Set up Python ${{ env.PYTHON_VERSION }}
       uses: actions/setup-python@v5
       with:
@@ -33,39 +39,63 @@ jobs:
         make install-ci
 
   lint:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'sionic-onprem' }}
     needs: setup
     steps:
+    # sionic-onprem runner image lacks tools ubuntu-latest preinstalls; archive.ubuntu.com is slow from the runner, so use the kakao mirror.
+    - name: Install system packages (sionic-onprem)
+      run: |
+        sudo sed -i -E 's#https?://(archive|security)\.ubuntu\.com/ubuntu#http://mirror.kakao.com/ubuntu#g' /etc/apt/sources.list.d/*.sources
+        sudo apt-get update -o Acquire::Retries=3
+        sudo apt-get install -y --no-install-recommends build-essential
     - uses: actions/checkout@v4
     - uses: actions/cache@v4
       id: virtualenv-cache
       with:
         path: |
           .venv
-        key: ci-venv-${{ env.PIPELINE_FAMILY }}-${{ hashFiles('requirements/base.txt') }}
+        key: ci-venv-${{ runner.environment }}-${{ env.PIPELINE_FAMILY }}-${{ hashFiles('requirements/base.txt') }}
+    # The cached .venv links to the interpreter by absolute path; install the same Python here too
+    # (ubuntu-latest preinstalls it, sionic-onprem pods start without it).
+    - name: Set up Python ${{ env.PYTHON_VERSION }}
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
     - name: Lint
       run: |
         source .venv/bin/activate
         make check
 
   shellcheck:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'sionic-onprem' }}
     steps:
       - uses: actions/checkout@v4
       - name: ShellCheck
         uses: ludeeus/action-shellcheck@master
 
   test:
-    runs-on: ubuntu-latest-m
+    runs-on: ${{ vars.CI_RUNNER || 'sionic-onprem' }}
     needs: [setup, lint]
     steps:
+    # sionic-onprem runner image lacks tools ubuntu-latest preinstalls; archive.ubuntu.com is slow from the runner, so use the kakao mirror.
+    - name: Install system packages (sionic-onprem)
+      run: |
+        sudo sed -i -E 's#https?://(archive|security)\.ubuntu\.com/ubuntu#http://mirror.kakao.com/ubuntu#g' /etc/apt/sources.list.d/*.sources
+        sudo apt-get update -o Acquire::Retries=3
+        sudo apt-get install -y --no-install-recommends build-essential
     - uses: actions/checkout@v4
     - uses: actions/cache@v4
       id: virtualenv-cache
       with:
         path: |
           .venv
-        key: ci-venv-${{ env.PIPELINE_FAMILY }}-${{ hashFiles('requirements/base.txt') }}
+        key: ci-venv-${{ runner.environment }}-${{ env.PIPELINE_FAMILY }}-${{ hashFiles('requirements/base.txt') }}
+    # The cached .venv links to the interpreter by absolute path; install the same Python here too
+    # (ubuntu-latest preinstalls it, sionic-onprem pods start without it).
+    - name: Set up Python ${{ env.PYTHON_VERSION }}
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
     - name: Run core tests
       run: |
         source .venv/bin/activate
@@ -79,7 +109,7 @@ jobs:
         make check-coverage
 
   changelog:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'sionic-onprem' }}
     steps:
     - uses: actions/checkout@v4
     - if: github.ref != 'refs/heads/main'
@@ -97,16 +127,28 @@ jobs:
   # TODO - figure out best practice for caching docker images
   # (Using the virtualenv to get pytest)
   test_dockerfile:
-    runs-on: ubuntu-latest-m
+    runs-on: ${{ vars.CI_RUNNER || 'sionic-onprem' }}
     needs: [setup, lint]
     steps:
+    # sionic-onprem runner image lacks tools ubuntu-latest preinstalls; archive.ubuntu.com is slow from the runner, so use the kakao mirror.
+    - name: Install system packages (sionic-onprem)
+      run: |
+        sudo sed -i -E 's#https?://(archive|security)\.ubuntu\.com/ubuntu#http://mirror.kakao.com/ubuntu#g' /etc/apt/sources.list.d/*.sources
+        sudo apt-get update -o Acquire::Retries=3
+        sudo apt-get install -y --no-install-recommends build-essential
     - uses: actions/checkout@v4
     - uses: actions/cache@v4
       id: virtualenv-cache
       with:
         path: |
           .venv
-        key: ci-venv-${{ env.PIPELINE_FAMILY }}-${{ hashFiles('requirements/base.txt') }}
+        key: ci-venv-${{ runner.environment }}-${{ env.PIPELINE_FAMILY }}-${{ hashFiles('requirements/base.txt') }}
+    # The cached .venv links to the interpreter by absolute path; install the same Python here too
+    # (ubuntu-latest preinstalls it, sionic-onprem pods start without it).
+    - name: Set up Python ${{ env.PYTHON_VERSION }}
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
     - name: Test Dockerfile
       run: |
         source .venv/bin/activate
