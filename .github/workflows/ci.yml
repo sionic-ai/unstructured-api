@@ -26,7 +26,7 @@ jobs:
       with:
         path: |
           .venv
-        key: ci-venv-${{ env.PIPELINE_FAMILY }}-${{ hashFiles('requirements/base.txt') }}
+        key: ci-venv-${{ runner.environment }}-${{ env.PIPELINE_FAMILY }}-${{ hashFiles('requirements/base.txt') }}
     - name: Set up Python ${{ env.PYTHON_VERSION }}
       uses: actions/setup-python@v5
       with:
@@ -54,7 +54,13 @@ jobs:
       with:
         path: |
           .venv
-        key: ci-venv-${{ env.PIPELINE_FAMILY }}-${{ hashFiles('requirements/base.txt') }}
+        key: ci-venv-${{ runner.environment }}-${{ env.PIPELINE_FAMILY }}-${{ hashFiles('requirements/base.txt') }}
+    # The cached .venv links to the interpreter by absolute path; install the same Python here too
+    # (ubuntu-latest preinstalls it, sionic-onprem pods start without it).
+    - name: Set up Python ${{ env.PYTHON_VERSION }}
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
     - name: Lint
       run: |
         source .venv/bin/activate
@@ -83,7 +89,13 @@ jobs:
       with:
         path: |
           .venv
-        key: ci-venv-${{ env.PIPELINE_FAMILY }}-${{ hashFiles('requirements/base.txt') }}
+        key: ci-venv-${{ runner.environment }}-${{ env.PIPELINE_FAMILY }}-${{ hashFiles('requirements/base.txt') }}
+    # The cached .venv links to the interpreter by absolute path; install the same Python here too
+    # (ubuntu-latest preinstalls it, sionic-onprem pods start without it).
+    - name: Set up Python ${{ env.PYTHON_VERSION }}
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
     - name: Run core tests
       run: |
         source .venv/bin/activate
@@ -130,7 +142,13 @@ jobs:
       with:
         path: |
           .venv
-        key: ci-venv-${{ env.PIPELINE_FAMILY }}-${{ hashFiles('requirements/base.txt') }}
+        key: ci-venv-${{ runner.environment }}-${{ env.PIPELINE_FAMILY }}-${{ hashFiles('requirements/base.txt') }}
+    # The cached .venv links to the interpreter by absolute path; install the same Python here too
+    # (ubuntu-latest preinstalls it, sionic-onprem pods start without it).
+    - name: Set up Python ${{ env.PYTHON_VERSION }}
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
     - name: Test Dockerfile
       run: |
         source .venv/bin/activate

@@ -29,7 +29,7 @@ jobs:
       with:
         path: |
           .venv
-        key: ci-venv-${{ env.PIPELINE_FAMILY }}-${{ hashFiles('requirements/test.txt') }}
+        key: ci-venv-${{ runner.environment }}-${{ env.PIPELINE_FAMILY }}-${{ hashFiles('requirements/test.txt') }}
     - name: Set up Python ${{ env.PYTHON_VERSION }}
       uses: actions/setup-python@v5
       with:
@@ -96,7 +96,13 @@ jobs:
       with:
         path: |
           .venv
-        key: ci-venv-${{ env.PIPELINE_FAMILY }}-${{ hashFiles('requirements/test.txt') }}
+        key: ci-venv-${{ runner.environment }}-${{ env.PIPELINE_FAMILY }}-${{ hashFiles('requirements/test.txt') }}
+    # The cached .venv links to the interpreter by absolute path; install the same Python here too
+    # (ubuntu-latest preinstalls it, sionic-onprem pods start without it).
+    - name: Set up Python ${{ env.PYTHON_VERSION }}
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
     - name: Set up QEMU
       uses: docker/setup-qemu-action@v3
     - name: Test image
